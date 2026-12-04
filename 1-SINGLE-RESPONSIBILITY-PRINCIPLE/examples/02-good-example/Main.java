@@ -37,6 +37,7 @@ class UserService {
         validator.validate(email);
         repository.save(email);
         emailService.sendEmail(email);
+        smsService.sendSMS(email);
     }
 }
 
