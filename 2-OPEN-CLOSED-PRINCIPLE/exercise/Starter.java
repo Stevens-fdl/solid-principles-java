@@ -2,31 +2,56 @@
 // customer tier never requires editing DiscountCalculator again.
 // See README.md in this folder for the full task and requirements.
 
-class DiscountCalculator {
-    public double getDiscount(String customerType) {
-        if (customerType.equals("regular")) {
-            return 0.0;
-        } else if (customerType.equals("premium")) {
-            return 0.10;
-        } else if (customerType.equals("vip")) {
-            return 0.20;
-        }
+interface DiscountPolicy{
+    double apply(double amount);
+}
+
+class RegularCustomerDiscount implements DiscountPolicy{
+    public double apply(double amount){
         return 0.0;
     }
 }
 
+class PremiumCustomerDiscount implements DiscountPolicy{
+    public double apply(double amount){
+        return 0.10;
+    }
+}
+
+class VipCustomerDiscount implements DiscountPolicy{
+    public double apply(double amount){
+        return 0.20;
+    }
+}
+
+class StudentCustomerDiscount implements DiscountPolicy{
+    public double apply(double amount){
+        return 0.15;
+    }
+}
+
+class PricingService{
+
+    private final DiscountPolicy discountPolicy;
+
+    public PricingService(DiscountPolicy discountPolicy){
+        this.discountPolicy = discountPolicy;
+    }
+
+    public double price(double amount){
+        return amount - (amount * discountPolicy.apply(amount));
+    }
+}
+
+
 public class Starter {
     public static void main(String[] args) {
-        DiscountCalculator calculator = new DiscountCalculator();
         double amount = 200.0;
 
-        double regularDiscount = calculator.getDiscount("regular");
-        double premiumDiscount = calculator.getDiscount("premium");
-        double vipDiscount = calculator.getDiscount("vip");
-
-        System.out.println("Regular pays: " + (amount - amount * regularDiscount));
-        System.out.println("Premium pays: " + (amount - amount * premiumDiscount));
-        System.out.println("VIP pays: " + (amount - amount * vipDiscount));
+        System.out.println(new PricingService(new RegularCustomerDiscount()).price(amount));
+        System.out.println(new PricingService(new PremiumCustomerDiscount()).price(amount));
+        System.out.println(new PricingService(new VipCustomerDiscount()).price(amount));
+        System.out.println(new PricingService(new StudentCustomerDiscount()).price(amount));
 
         // Marketing just asked for a "student" tier at 15% off.
         // Can you add it without touching DiscountCalculator?
