@@ -2,45 +2,61 @@
 // contract. Redesign so substituting Square for Rectangle can never surprise
 // a caller. See README.md in this folder for the full task and requirements.
 
-class Rectangle {
-    protected int width;
-    protected int height;
+interface Shape {
+    double getArea();
+}
 
-    public void setWidth(int width) {
+class Rectangle implements Shape {
+    private double width;
+    private double height;
+
+    public Rectangle(double width, double height){
         this.width = width;
-    }
-
-    public void setHeight(int height) {
         this.height = height;
     }
 
-    public int getArea() {
+    @Override 
+    public double getArea(){
         return width * height;
     }
 }
 
-class Square extends Rectangle {
-    @Override
-    public void setWidth(int width) {
-        this.width = width;
-        this.height = width; // forces height to match width
+class Square implements Shape {
+    private double side;
+
+    public Square(double side){
+        this.side = side;
     }
 
-    @Override
-    public void setHeight(int height) {
-        this.width = height;
-        this.height = height;
+    @Override 
+    public double getArea(){
+        return side * side;
     }
 }
+
+class PrintService {
+    public void printArea(Shape shape){
+        System.out.println("The shape area is = " + shape.getArea());
+    }
+}
+
 
 public class Starter {
     public static void main(String[] args) {
-        Rectangle rect = new Square();
-        rect.setWidth(5);
-        rect.setHeight(10);
+        Shape rectangle = new Rectangle(5, 10);
+        Shape square = new Square(5);
+        PrintService print = new PrintService();
 
-        // A caller of Rectangle expects independent width/height -> area 50.
-        // A Square can't honor that -> area is actually 100.
-        System.out.println("Expected 50, got: " + rect.getArea());
+        print.printArea(rectangle);
+        print.printArea(square);
     }
 }
+
+// Chose Option A over Option B because it removes the "is-a" relationship
+// entirely rather than papering over it with immutability. A Square is not
+// a Rectangle in the LSP sense — Rectangle promises independent width/height
+// control, which Square can't honor. Option B (immutable Square extends
+// Rectangle) still leaves a misleading type hierarchy: a caller holding a
+// Rectangle reference can't tell that width/height are coupled. Option A
+// makes the incorrect assumption unrepresentable at the type level, and each
+// class exposes only the constructor parameters it actually needs.
