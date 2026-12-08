@@ -3,14 +3,46 @@
 // editing OrderProcessor itself. See README.md in this folder for the full
 // task and requirements.
 
-class MySQLDatabase {
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
+
+interface OrderRepository {
+    void save(String order);
+}
+
+
+class MySQLOrderRepository implements OrderRepository {
     public void save(String order) {
         System.out.println("Saving order to MySQL: " + order);
     }
 }
 
+class MongoOrderRepository implements OrderRepository {
+    public void save(String order) {
+        System.out.println("Saving order to MongoDb: " + order);
+    }
+}
+
+class InMemoryOrderRepository implements OrderRepository {
+    private final List<String> saved = Collections.synchronizedList(new ArrayList<>());
+
+    @Override
+    public void save(String order) {
+        saved.add(order);
+    }
+
+    public List<String> getSavedOrders() {
+        return saved;
+    }
+}
+
 class OrderProcessor {
-    private MySQLDatabase database = new MySQLDatabase();
+    private final OrderRepository database;
+
+    public OrderProcessor(OrderRepository database){
+        this.database = database;
+    }
 
     public void process(String order) {
         System.out.println("Processing order: " + order);
@@ -20,10 +52,18 @@ class OrderProcessor {
 
 public class Starter {
     public static void main(String[] args) {
-        OrderProcessor processor = new OrderProcessor();
-        processor.process("Order #1001");
+        // 1. Test double: in-memory fake, read back saved orders
+        InMemoryOrderRepository memRepo = new InMemoryOrderRepository();
+        OrderProcessor inMemoryProcessor = new OrderProcessor(memRepo);
+        inMemoryProcessor.process("order-A");
+        System.out.println("Orders saved in memory: " + memRepo.getSavedOrders());
 
-        // The team wants to switch to MongoDB in production, and use an
-        // in-memory fake in tests — without ever touching OrderProcessor.
+        // 2. Production-ish: MySQL — same OrderProcessor class, zero edits
+        OrderProcessor mysqlProcessor = new OrderProcessor(new MySQLOrderRepository());
+        mysqlProcessor.process("order-B");
+
+        // 3. (Optional) Mongo — proves a third backend needs no OrderProcessor change
+        OrderProcessor mongoProcessor = new OrderProcessor(new MongoOrderRepository());
+        mongoProcessor.process("order-C");
     }
 }
