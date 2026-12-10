@@ -1,42 +1,171 @@
-class OrderService {
+interface DiscountPolicy {
+    public double calculateDiscount(double amount);
+}
 
-    void checkout(String paymentType, double amount, String email) {
+interface PaymentMethod {
+    void process(double amount);
+}
 
-        // calculate discount
-        if(amount > 1000) {
-            amount = amount * 0.9;
-        }
+interface RefundablePayment {
+    void refund(double amount);
+}
 
-        // process payment
-        if(paymentType.equals("credit")) {
-            System.out.println("Processing credit card");
-        } else if(paymentType.equals("paypal")) {
-            System.out.println("Processing PayPal");
-        } else if(paymentType.equals("bank")) {
-            System.out.println("Processing bank transfer");
-        }
+interface OrderRepository {
+    void save(String order);
+}
 
-        // save order
-        System.out.println("Saving order to database");
+interface NotificationService {
+    void sendNotification();
+}
 
-        // send email
-        System.out.println("Sending email to " + email);
+interface Logger {
+    void log();
+}
 
-        // logging
-        System.out.println("Logging transaction");
+
+class CouponDiscount implements DiscountPolicy {
+    private double coupon;
+    public CouponDiscount(double coupon){
+        this.coupon = coupon;
     }
 
-    void refund(String paymentType, double amount) {
-        if(paymentType.equals("credit") || paymentType.equals("paypal")) {
-            System.out.println("Refund processed");
-        } else {
-            throw new RuntimeException("Refund not supported");
+    public double calculateDiscount (double amount) {
+        if (amount > 1000) {
+            return amount * coupon;
         }
+        return 0;
+    }
+}
+
+class PercentageDiscount implements DiscountPolicy {
+    private double percentage;
+    public PercentageDiscount(double percentage){
+        this.percentage = percentage;
+    }
+
+    public double calculateDiscount (double amount) {
+        if (amount > 1000) {
+            return amount * percentage;
+        }
+        return 0;
+    }
+}
+
+
+class RefundService {
+    public void refund(RefundablePayment paymentType, double amount) {
+        paymentType.refund(amount);
+    }
+}
+
+
+
+
+class CreditCard implements PaymentMethod, RefundablePayment {
+    public void process(double amount){
+        System.out.println("Processing credit card");
+    }
+    
+    public void refund(double amount) {
+        System.out.println("Refund processed");    
+    }
+}
+
+class Paypal implements PaymentMethod, RefundablePayment {
+    public void process(double amount){
+        System.out.println("Processing PayPal");
+    }
+    
+    public void refund(double amount) {
+        System.out.println("Refund processed");    
+    }
+}
+
+class BankTransfer implements PaymentMethod {
+    public void process(double amount){
+        System.out.println("Processing bank transfer");
+    }
+}
+
+
+class Database implements OrderRepository {
+    public void save(String order) {
+        System.out.println("Saving order to database");
+    }
+}
+
+
+
+
+
+class EmailNotification implements NotificationService {
+    private String email;
+    
+    public EmailNotification(String email){
+        this.email = email;
+    }
+    
+    public void sendNotification(){
+        System.out.println("Sending email to " + email);
+    }
+}
+
+
+
+
+class LoggingService implements Logger {
+    public void log(){
+        System.out.println("Logging transaction");
+    }
+}
+
+class OrderService {
+    private DiscountPolicy discountPolicy;
+    private OrderRepository orderRepository;
+    private NotificationService notification;
+    private Logger logger;
+    private double amount;
+    private String order;
+    
+    public OrderService(DiscountPolicy discountPolicy,
+                        OrderRepository orderRepository,
+                        NotificationService notification,
+                        Logger logger,
+                        double amount,
+                        String order){
+        this.discountPolicy = discountPolicy;
+        this.orderRepository = orderRepository;
+        this.notification = notification;
+        this.logger = logger;
+        this.amount = amount;
+        this.order = order;
+    }
+    
+    void checkout(PaymentMethod payment) {
+        // calculate discount
+        double finalAmount = amount - discountPolicy.calculateDiscount(amount);
+        // process payment
+        payment.process(finalAmount);
+        // save order
+        orderRepository.save(order);
+        // send email
+        notification.sendNotification();
+        // logging
+        logger.log();
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        System.out.println("Try Code Star");
+        DiscountPolicy discountPolicy = new PercentageDiscount(0);
+        OrderRepository orderRepository = new Database();
+        NotificationService notification = new EmailNotification(null);
+        Logger logger = new LoggingService();
+        PaymentMethod payment = new CreditCard();
+        double amount = 1200;
+        String order_id = "1005461";
+        
+        OrderService order = new OrderService(discountPolicy, orderRepository, notification, logger, amount, order_id);
+        order.checkout(payment);
     }
 }
