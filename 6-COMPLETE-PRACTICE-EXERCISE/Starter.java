@@ -159,7 +159,7 @@ class Main {
     public static void main(String[] args) {
         DiscountPolicy discountPolicy = new PercentageDiscount(0);
         OrderRepository orderRepository = new Database();
-        NotificationService notification = new EmailNotification(null);
+        NotificationService notification = new EmailNotification("example@gmail.com");
         Logger logger = new LoggingService();
         PaymentMethod payment = new CreditCard();
         double amount = 1200;
